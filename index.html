@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나의 에너지 소모 패턴 4가지 진단</title>
+    <!-- Pretendard 폰트 (세련된 한글 폰트) CDN -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    
+    <!-- 경량화된 인라인 CSS (디자인 개선) -->
+    <style>
+        /* Pretendard 폰트 적용 및 기본 스타일 */
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+            padding: 1rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        /* 메인 컨테이너 */
+        #quiz-container {
+            width: 100%;
+            max-width: 1024px; /* <--- 가로폭 확장 (768px -> 1024px) */
+            background-color: white;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -2px rgba(0, 0, 0, 0.05); 
+            border-radius: 1.5rem; 
+            padding: 2.5rem;
+            border: 1px solid #e5e7eb; 
+        }
+        @media (max-width: 640px) {
+            #quiz-container {
+                padding: 1.5rem;
+            }
+        }
+
+        /* 텍스트 스타일 */
+        h1 {
+            font-size: 2.5rem; 
+            font-weight: 800;
+            color: #1e293b; 
+            margin-bottom: 0.5rem;
+            text-align: center;
+            line-height: 1.2;
+        }
+        /* <--- 제목 크기 모바일에 맞게 줄이기 추가 */
+        @media (max-width: 640px) {
+            h1 {
+                font-size: 1.75rem; /* 모바일에서 제목 크기 축소 */
+            }
+        }
+        /* ---> */
+        
+        .subtitle {
+            font-size: 1rem;
+            color: #64748b; 
+            margin-bottom: 2.5rem; 
+            text-align: center;
+        }
+        h3 {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #1e293b; 
+            margin-bottom: 1rem;
+            padding-left: 0.25rem;
+        }
+
+        /* 문항 박스 */
+        .question-card {
+            padding: 1.5rem;
+            background-color: #ffffff; 
+            border-radius: 1rem; 
+            border: 1px solid #e5e7eb; 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05); 
+            margin-bottom: 1.5rem;
+        }
+        
+        /* 옵션 버튼 그룹 */
+        .options-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-radius: 0.75rem; 
+            background-color: #f8fafc; 
+            box-shadow: none;
+            overflow: hidden;
+            border: 1px solid #e5e7eb; 
+        }
+        .option-label {
+            flex: 1;
+            text-align: center;
+            padding: 0.5rem 0;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            position: relative;
+        }
+        .option-label:hover {
+            background-color: #eef2ff; 
+        }
+        .option-label input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+        }
+        .option-label input[type="radio"]:checked + span {
+            color: white;
+            font-weight: 700;
+            background-color: #4f46e5; 
+            border-radius: 0.5rem; 
+            padding: 0.5rem 0.25rem;
+            display: block;
+            margin: 0 0.25rem;
+            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2); 
+        }
+        .option-text {
+            color: #374151; 
+            font-size: 0.875rem; 
+            padding: 0.5rem;
+            display: block;
+        }
+        .scale-description {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem; 
+            color: #64748b; 
+            margin-bottom: 0.5rem;
+            padding: 0 0.5rem;
+        }
+
+        /* 버튼 스타일 */
+        #calculate-button {
+            width: 100%;
+            padding: 0.8rem 1.5rem;
+            background-color: #4f46e5;
+            color: white;
+            font-weight: 700;
+            border-radius: 0.75rem; 
+            border: none;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        #calculate-button:hover {
+            background-color: #4338ca;
+            transform: translateY(-2px);
+        }
+
+        /* 결과 영역 스타일 */
+        .result-card {
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            margin-top: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border-left: 5px solid #4f46e5;
+            background-color: #eef2ff; /* indigo-50 */
+        }
+        /* 복합 유형일 때 메인 카드 스타일 */
+        .result-card.complex {
+            border-left: 5px solid #d97706; /* amber-600 */
+            background-color: #fffbeb; /* amber-50 */
+        }
+        .result-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #3730a3; /* indigo-800 */
+            margin-bottom: 0.5rem;
+        }
+        /* 복합 유형일 때 제목 색상 */
+        .result-card.complex .result-title {
+             color: #d97706; /* amber-600 */
+        }
+        .result-type-name {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            color: #4f46e5;
+        }
+        /* 복합 유형일 때 타입 이름 색상 */
+        .result-card.complex .result-type-name {
+             color: #b45309; /* amber-700 */
+        }
+        .solution-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #047857; /* green-700 */
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        /* 복합 유형 서브 박스 */
+        .complex-sub-box {
+            padding: 1rem;
+            border-radius: 0.75rem;
+            background-color: #fef3c7; /* amber-100 */
+            border: 1px solid #fde68a; /* amber-200 */
+        }
+        .complex-sub-box-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #b45309; /* amber-700 */
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+        }
+        .complex-sub-box-solution {
+            color: #4338ca; /* indigo-700 */
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+
+        .score-breakdown {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #e5e7eb;
+        }
+        .score-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.6rem 0.5rem;
+            font-weight: 500;
+            color: #4b5563; 
+            border-radius: 0.5rem;
+        }
+        .score-item.dominant {
+            font-weight: 700;
+            color: #3730a3; 
+            background-color: #e0e7ff; 
+        }
+        
+        /* 다른 유형 설명 (전체) */
+        .other-results-container {
+            margin-top: 3rem;
+        }
+        .other-results-title {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #1e293b; 
+            margin-bottom: 1.5rem; 
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 0.5rem;
+        }
+        .other-result-card {
+            padding: 1.25rem;
+            border-radius: 0.75rem;
+            background-color: #ffffff;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 2px 4px 0 rgba(0,0,0,0.05);
+            margin-bottom: 1rem;
+        }
+        .other-result-card-title {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #3730a3;
+            margin-bottom: 0.5rem;
+        }
+        .other-result-card-desc {
+            color: #4b5563; 
+            line-height: 1.5;
+            font-size: 0.9rem;
+            margin-bottom: 0.75rem;
+        }
+        .other-result-card-solution {
+            color: #059669; 
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="quiz-container">
+
+        <header>
+            <h1>4-Type 에너지 누수 지점 진단</h1>
+            <p class="subtitle">10개 문항을 5점 척도로 평가하여 당신의 주요 에너지 소모 유형을 진단합니다.</p>
+        </header>
+
+        <section id="questions-list">
+            <!-- 질문 목록이 여기에 동적으로 추가됩니다 -->
+        </section>
+
+        <div class="mt-8">
+            <button id="calculate-button">
+                나의 주된 에너지 소모 유형 확인하기
+            </button>
+        </div>
+        
+        <!-- 결과 표시 영역 -->
+        <div id="result-display" class="hidden">
+            <!-- 결과가 여기에 동적으로 삽입됩니다 -->
+        </div>
+
+    </div>
+
+    <script>
+        // 진단 유형 정의 (4가지)
+        const drainTypes = {
+            'A': {
+                name: "관계 관리형",
+                icon: "🤝",
+                maxScore: 15,
+                desc: "타인과의 상호작용 및 사회적 역할 수행에서 에너지를 많이 씁니다. 모임 주도, 연락 의무감 등 **'관계 유지'**에 대한 부담이 주요 소모 지점입니다.",
+                solution: "타인과 **'완벽히 단절된 시간'**이 가장 중요합니다. 휴대폰 알림을 끄고 아무에게도 보고할 필요 없는 혼자만의 여행이나 산책이 최고의 충전입니다."
+            },
+            'B': {
+                name: "감정 흡수형",
+                icon: "🎭",
+                maxScore: 15,
+                desc: "타인의 감정 공감이나, 나의 부정적인 감정을 겉으로 드러내지 않으려는 **'감정 억압/노동'**에서 에너지가 누수됩니다. 내부의 감정적 불일치가 피로를 가중시킵니다.",
+                solution: "에너지를 **'내보내는 활동'**이 필요합니다. 솔직한 감정을 기록하는 일기 쓰기, 감정을 폭발시키지 않는 선의 격렬한 운동, 음악을 들으며 눈물 흘리기 등 감정을 정화하는 활동을 시도하세요."
+            },
+            'C': {
+                name: "인지 과부하형",
+                icon: "🧠",
+                maxScore: 10,
+                desc: "계획에 대한 통제 욕구, 과도한 분석, 그리고 불안감을 해소하기 위한 끊임없는 **'머리 쓰기'**가 주요 소모 원인입니다. 생각이 멈추지 않아 휴식 중에도 계속 시뮬레이션 합니다.",
+                solution: "억지로 생각하려 하지 말고 **'몸을 분산시키는 활동'**이 효과적입니다. 러닝, 복잡한 요리, 손으로 만드는 취미 등 뇌의 다른 영역을 자극하여 사고를 멈추게 하는 몰입이 필요합니다."
+            },
+            'D': {
+                name: "감각 방어형",
+                icon: "🚫",
+                maxScore: 10,
+                desc: "외부 환경의 소음, 시각적 복잡성, 강한 자극을 걸러내는 데 에너지를 많이 사용합니다. **'환경 통제'**가 되지 않으면 무의식적인 불안과 긴장 상태가 지속됩니다.",
+                solution: "**'환경을 단순화/차단'**하는 것이 가장 빠른 회복입니다. 암막 커튼, 노이즈 캔슬링 이어폰, 작업 공간 정리정돈 등으로 감각적 피로를 낮추세요. 단순한 루틴(따뜻한 차 마시기)도 좋습니다."
+            }
+        };
+
+        // 10개 문항 (5점 척도, 1점=전혀 그렇지 않다, 5점=매우 그렇다)
+        const quizItems = [
+            // A: 관계 관리형 (3 Qs)
+            { id: 1, text: "모임이나 회식에서 분위기를 띄우거나 대화를 이끄는 역할을 자주 맡는다.", type: 'A' },
+            { id: 2, text: "친하지 않은 사람에게도 '예의 바른' 모습을 보여주기 위해 에너지를 많이 쓴다.", type: 'A' },
+            { id: 3, text: "연락이 온 사람에게 답장해야 한다는 의무감이 강해서 휴대폰을 자주 확인하게 된다.", type: 'A' },
+            // B: 감정 흡수형 (3 Qs)
+            { id: 4, text: "나의 기분이나 상태가 좋지 않아도, 겉으로는 괜찮은 척 웃으며 대응할 때가 많다.", type: 'B' },
+            { id: 5, text: "다른 사람의 불만이나 부정적인 감정을 들으면, 나도 모르게 그 감정에 깊이 전염되어 힘들어진다.", type: 'B' },
+            { id: 6, text: "나의 진짜 속마음이나 솔직한 의견을 이야기하는 것이 꺼려지고 어렵다.", type: 'B' },
+            // C: 인지 과부하형 (2 Qs)
+            { id: 7, text: "계획에 없던 일이 갑자기 생기면, 이미 세워둔 일정이 틀어지는 것에 극도의 스트레스를 받는다.", type: 'C' },
+            { id: 8, text: "중요한 결정을 위해 정보와 선택지를 과도하게 분석하느라 머리가 아프거나 진이 빠진다.", type: 'C' },
+            // D: 감각 방어형 (2 Qs)
+            { id: 9, text: "옆자리의 작은 소음(키보드, 펜 소리 등)에도 쉽게 예민해지고 집중력이 깨진다.", type: 'D' },
+            { id: 10, text: "주변 공간이 어지럽혀 있거나 물건이 많으면, 편안함보다 불안함과 피로감을 느낀다.", type: 'D' }
+        ];
+
+        const questionsList = document.getElementById('questions-list');
+        const calculateButton = document.getElementById('calculate-button');
+        const resultDisplay = document.getElementById('result-display');
+        
+        // 5점 척도 설명
+        const scaleLabels = ["전혀 그렇지 않다", "별로 그렇지 않다", "보통이다", "대체로 그렇다", "매우 그렇다"];
+
+        // 인라인 메시지 함수 (Alert 대체)
+        function showMessage(message, isError = false) {
+            let style = `padding: 1rem; border-radius: 0.75rem; text-align: center; font-weight: 600; margin-top: 1.5rem;`;
+            if (isError) {
+                style += ` background-color: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5;`; 
+            } else {
+                style += ` background-color: #d1fae5; color: #047857; border: 1px solid #a7f3d0;`; 
+            }
+
+            resultDisplay.innerHTML = `<div style="${style}">${message}</div>`;
+            resultDisplay.classList.remove('hidden');
+            resultDisplay.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // 1. 질문 목록 렌더링
+        function renderQuestions() {
+            questionsList.innerHTML = ''; 
+            quizItems.forEach((item, index) => {
+                const questionNumber = index + 1;
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'question-card';
+
+                // 질문 제목
+                const title = document.createElement('h3');
+                title.textContent = `${questionNumber}. ${item.text}`;
+                questionDiv.appendChild(title);
+
+                // 척도 설명 (양 끝단)
+                const descDiv = document.createElement('div');
+                descDiv.className = 'scale-description';
+                descDiv.innerHTML = `
+                    <span>1점: ${scaleLabels[0]}</span>
+                    <span>5점: ${scaleLabels[4]}</span>
+                `;
+                questionDiv.appendChild(descDiv);
+
+
+                // 옵션 그룹 (1~5점)
+                const optionsGroup = document.createElement('div');
+                optionsGroup.className = 'options-group';
+                
+                for (let i = 1; i <= 5; i++) {
+                    const optionId = `q${item.id}-${i}`;
+                    
+                    const optionLabel = document.createElement('label');
+                    optionLabel.htmlFor = optionId; 
+                    optionLabel.classList.add('option-label'); 
+
+                    const input = document.createElement('input');
+                    input.type = 'radio';
+                    input.id = optionId;
+                    input.name = `q${item.id}`; 
+                    input.value = i; // 점수 (1~5)
+                    input.setAttribute('data-type', item.type); // 유형 (A, B, C, D)
+                    
+                    const textSpan = document.createElement('span');
+                    textSpan.classList.add('option-text');
+                    textSpan.textContent = i;
+
+                    optionLabel.appendChild(input);
+                    optionLabel.appendChild(textSpan);
+
+                    optionsGroup.appendChild(optionLabel);
+                }
+
+                questionDiv.appendChild(optionsGroup);
+                questionsList.appendChild(questionDiv);
+            });
+        }
+
+        // 2. 결과 계산 및 표시
+        function calculateResult() {
+            const selectedRadios = document.querySelectorAll('#questions-list input[type="radio"]:checked');
+            const totalQuestions = quizItems.length;
+            
+            if (selectedRadios.length !== totalQuestions) {
+                showMessage("❗ 모든 10개 문항에 응답해 주세요. 모든 질문에 답변해야 정확한 진단이 나옵니다.", true);
+                return;
+            }
+            
+            // 점수 초기화 및 계산 (A, B: max 15점 / C, D: max 10점)
+            const scores = { 'A': 0, 'B': 0, 'C': 0, 'D': 0 };
+
+            selectedRadios.forEach(radio => {
+                const type = radio.getAttribute('data-type');
+                const score = parseInt(radio.value, 10);
+                if (scores.hasOwnProperty(type)) {
+                    scores[type] += score;
+                }
+            });
+
+            // 최고 점수 유형 찾기 (원점수 기준)
+            let maxScore = -1;
+            let dominantTypes = []; // 복합 유형 고려
+
+            const typeKeys = Object.keys(scores);
+            typeKeys.forEach(type => {
+                if (scores[type] > maxScore) {
+                    maxScore = scores[type];
+                    dominantTypes = [type]; 
+                } else if (scores[type] === maxScore && maxScore > 0) {
+                    dominantTypes.push(type);
+                }
+            });
+
+            let dominantType = dominantTypes[0]; // 대표 유형 하나만 선택 (복합형은 아래에서 처리)
+            const dominantData = drainTypes[dominantType];
+            
+            // --------------------------------------------------
+            // 결과 HTML 생성 (1. 주요 유형)
+            // --------------------------------------------------
+            let resultHtml = '';
+            
+            if (dominantTypes.length === 1) {
+                // 단일 지배 유형
+                resultHtml += `
+                    <div class="result-card">
+                        <p class="result-title">
+                            <span style="display: inline-block; margin-right: 0.5rem; color: #f97316; font-size: 1.5rem;">🔥</span>
+                            당신의 에너지는 여기서 가장 많이 누수됩니다!
+                        </p>
+                        <p class="result-type-name">
+                            <span style="margin-right: 0.75rem; font-size: 1.5rem;">${dominantData.icon}</span>
+                            ${dominantData.name} (${dominantType} 타입)
+                        </p>
+                        <p style="color: #374151; line-height: 1.6; margin-bottom: 1.5rem; font-size: 0.95rem;">
+                            **[주요 원인]** ${dominantData.desc}
+                        </p>
+                        
+                        <div class="solution-title">💡 당신에게 가장 필요한 맞춤형 휴식 전략</div>
+                        <p style="color: #4b5563; line-height: 1.6; font-size: 0.95rem;">${dominantData.solution}</p>
+                    </div>
+                `;
+            } else if (dominantTypes.length > 1) {
+                // 복합 유형 (가독성 개선 적용)
+                const typeNames = dominantTypes.map(t => drainTypes[t].name).join('와 ');
+                const typeKeysStr = dominantTypes.join(' & ');
+
+                resultHtml += `
+                    <div class="result-card complex">
+                        <p class="result-title">
+                            <span style="display: inline-block; margin-right: 0.5rem; color: #facc15; font-size: 1.5rem;">🌟</span>
+                            당신은 **${typeKeysStr}** 복합 에너지 소모 유형입니다!
+                        </p>
+                        <p class="result-type-name" style="color: #d97706;">
+                            ${typeNames} 모두 높은 비중을 차지하여 다각적인 접근이 필요합니다.
+                        </p>
+                        <p style="color: #374151; line-height: 1.6; font-size: 0.95rem; margin-bottom: 1rem;">
+                            당신의 에너지는 여러 곳에서 동시에 소모되고 있습니다. 아래에서 각 유형의 상세 원인과 전략을 **하나씩** 확인하세요.
+                        </p>
+                        
+                        <!-- 복합 유형 - 개별 박스 출력 -->
+                        <div style="display: flex; flex-direction: column; gap: 1.5rem; padding-top: 1rem; border-top: 1px dashed #fcd34d;">
+                            ${dominantTypes.map(type => {
+                               const data = drainTypes[type];
+                               return `
+                                    <div class="complex-sub-box">
+                                        <p class="complex-sub-box-title">
+                                            <span style="margin-right: 0.5rem; font-size: 1.2rem;">${data.icon}</span> ${data.name} (${type} 타입)
+                                        </p>
+                                        <p style="color: #4b5563; line-height: 1.5; font-size: 0.9rem; margin-bottom: 0.75rem;">
+                                            **[주요 원인]** ${data.desc}
+                                        </p>
+                                        <p class="complex-sub-box-solution">
+                                            [복합 전략] ${data.solution}
+                                        </p>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                        <!-- 복합 유형 - 개별 박스 출력 끝 -->
+                    </div>
+                `;
+            }
+
+            // --- 2. 점수 분포 ---
+            resultHtml += `
+                <div class="score-breakdown">
+                    <h4 style="font-size: 1.125rem; font-weight: 700; color: #1f293b; margin-bottom: 0.75rem;">세부 영역별 소모 점수</h4>
+                    <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                        ${typeKeys.map(key => {
+                            const score = scores[key];
+                            const maxScore = drainTypes[key].maxScore;
+                            const isDominant = dominantTypes.includes(key);
+                            return `
+                                <div class="score-item ${isDominant ? 'dominant' : ''}">
+                                    <span>${drainTypes[key].icon} ${drainTypes[key].name} (최대 ${maxScore}점)</span>
+                                    <span style="font-weight: 700;">${score}점</span>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+            
+            // --- 3. 다른 유형 설명 ---
+            resultHtml += `
+                <div class="other-results-container">
+                    <h4 class="other-results-title">
+                        🔍 다른 에너지 소모 유형도 알아보세요
+                    </h4>
+                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+            `;
+
+            typeKeys.forEach(key => {
+                // 지배 유형이 아닐 경우에만 카드를 생성
+                if (!dominantTypes.includes(key)) {
+                    const otherData = drainTypes[key];
+                    resultHtml += `
+                        <div class="other-result-card">
+                            <p class="other-result-card-title">
+                                ${otherData.icon} ${otherData.name} (${key} 타입)
+                            </p>
+                            <p class="other-result-card-desc">
+                                **[주요 원인]** ${otherData.desc}
+                            </p>
+                            <p class="other-result-card-solution">
+                                [휴식 전략] ${otherData.solution}
+                            </p>
+                        </div>
+                    `;
+                }
+            });
+
+            resultHtml += `
+                    </div>
+                </div>
+            `;
+
+
+            // 최종 HTML 삽입 및 표시
+            resultDisplay.innerHTML = resultHtml;
+            resultDisplay.classList.remove('hidden');
+            resultDisplay.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // 3. 이벤트 리스너 설정
+        calculateButton.addEventListener('click', calculateResult);
+
+        // 초기화
+        window.onload = renderQuestions;
+
+    </script>
+
+</body>
+</html>
